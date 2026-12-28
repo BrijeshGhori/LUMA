@@ -1,0 +1,5 @@
+<resources>
+    <color name="luma_black">#FF000000</color>
+    <color name="luma_charcoal">#FF121214</color>
+    <color name="luma_white">#FFFFFFFF</color>
+</resources>

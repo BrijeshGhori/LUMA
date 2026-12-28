@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.Luma" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/luma_black</item>
+        <item name="android:colorBackground">@color/luma_black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/luma_black</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

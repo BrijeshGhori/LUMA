@@ -33,10 +33,13 @@ fun VideoQualityOption.toCameraXQuality(): Quality = when (this) {
     VideoQualityOption.FHD_1080P -> Quality.FHD
 }
 
-fun buildSelectableVideoQualities(supported: List<Quality>): List<VideoQualityOption> =
+fun buildSelectableVideoQualitiesFromOptions(supported: Set<VideoQualityOption>): List<VideoQualityOption> =
     listOf(VideoQualityOption.UHD_4K, VideoQualityOption.FHD_1080P)
-        .filter { it.toCameraXQuality() in supported }
+        .filter { it in supported }
         .ifEmpty { listOf(VideoQualityOption.FHD_1080P) }
+
+fun buildSelectableVideoQualities(supported: List<Quality>): List<VideoQualityOption> =
+    buildSelectableVideoQualitiesFromOptions(supported.mapNotNull { it.toVideoQualityOption() }.toSet())
 
 fun buildQualitySelector(
     preferred: VideoQualityOption,
@@ -75,30 +78,55 @@ fun formatBoundVideoQualityLabel(
     }
 }
 
+fun resolveActiveQualityLabelFromOptions(
+    preferred: VideoQualityOption,
+    supported: Set<VideoQualityOption>,
+    hasHdFallback: Boolean = false,
+    hasSdFallback: Boolean = false,
+): String {
+    if (supported.isEmpty()) {
+        return when {
+            hasHdFallback -> "720p"
+            hasSdFallback -> "480p"
+            else -> preferred.label
+        }
+    }
+    if (preferred in supported) return preferred.label
+    return when {
+        VideoQualityOption.FHD_1080P in supported -> VideoQualityOption.FHD_1080P.label
+        VideoQualityOption.UHD_4K in supported -> VideoQualityOption.UHD_4K.label
+        hasHdFallback -> "720p"
+        hasSdFallback -> "480p"
+        else -> preferred.label
+    }
+}
+
 fun resolveActiveQualityLabel(
     preferred: VideoQualityOption,
     supported: List<Quality>,
 ): String {
     if (supported.isEmpty()) return preferred.label
-    val target = preferred.toCameraXQuality()
-    if (target in supported) return preferred.label
-    return when {
-        Quality.FHD in supported -> VideoQualityOption.FHD_1080P.label
-        Quality.UHD in supported -> VideoQualityOption.UHD_4K.label
-        Quality.HD in supported -> "720p"
-        Quality.SD in supported -> "480p"
-        else -> preferred.label
+    return resolveActiveQualityLabelFromOptions(
+        preferred = preferred,
+        supported = supported.mapNotNull { it.toVideoQualityOption() }.toSet(),
+        hasHdFallback = Quality.HD in supported,
+        hasSdFallback = Quality.SD in supported,
+    )
+}
+
+fun resolveSupportedFpsOptionsFromBounds(upperFpsValues: Collection<Int>): List<VideoFpsOption> {
+    if (upperFpsValues.isEmpty()) return listOf(VideoFpsOption.FPS_30)
+    val supports60 = upperFpsValues.any { it >= 60 }
+    val supports30 = upperFpsValues.any { it >= 30 }
+    return buildList {
+        if (supports30 || !supports60) add(VideoFpsOption.FPS_30)
+        if (supports60) add(VideoFpsOption.FPS_60)
     }
 }
 
 fun resolveSupportedFpsOptions(availableRanges: Array<Range<Int>>?): List<VideoFpsOption> {
     if (availableRanges.isNullOrEmpty()) return listOf(VideoFpsOption.FPS_30)
-    val supports60 = availableRanges.any { it.upper >= 60 }
-    val supports30 = availableRanges.any { it.upper >= 30 }
-    return buildList {
-        if (supports30 || !supports60) add(VideoFpsOption.FPS_30)
-        if (supports60) add(VideoFpsOption.FPS_60)
-    }
+    return resolveSupportedFpsOptionsFromBounds(availableRanges.map { it.upper })
 }
 
 fun resolveTargetFpsRange(

@@ -80,6 +80,9 @@ import com.luma.camera.domain.model.TimerUpdateInterval
 import com.luma.camera.domain.model.VideoEditingState
 import com.luma.camera.domain.model.VideoExportQuality
 import com.luma.camera.domain.model.VideoOutputSpec
+import com.luma.camera.feature.editor.ColorGradingPanel
+import com.luma.camera.feature.editor.CurveEditorPanel
+import com.luma.camera.feature.editor.HslMixerPanel
 import com.luma.camera.ui.components.FilterStrip
 import com.luma.camera.ui.theme.LumaAccent
 import com.luma.camera.ui.theme.LumaAccentSoft
@@ -488,14 +491,43 @@ fun VideoEditorScreen(
                     ) {
                         items(VideoAdjustment.entries) { entry ->
                             val selected = entry == adj
+                            val modified = abs(viewModel.getAdjustmentValue(entry, uiState.editingState) - entry.defaultValue) > 1e-4f
                             StudioChip(
                                 label = entry.label,
                                 selected = selected,
+                                modified = modified,
                                 onClick = { viewModel.selectAdjustment(entry) },
                             )
                         }
                     }
                 }
+            }
+
+            AnimatedVisibility(visible = uiState.selectedTab == VideoStudioTab.CURVES) {
+                CurveEditorPanel(
+                    curves = uiState.editingState.filterState.curves,
+                    enabled = !uiState.isExporting,
+                    onCurvesChanged = viewModel::setCurves,
+                    onGestureFinished = viewModel::commitGesture,
+                )
+            }
+
+            AnimatedVisibility(visible = uiState.selectedTab == VideoStudioTab.HSL) {
+                HslMixerPanel(
+                    mixer = uiState.editingState.filterState.hslMixer,
+                    enabled = !uiState.isExporting,
+                    onMixerChanged = viewModel::setHslMixer,
+                    onGestureFinished = viewModel::commitGesture,
+                )
+            }
+
+            AnimatedVisibility(visible = uiState.selectedTab == VideoStudioTab.GRADE) {
+                ColorGradingPanel(
+                    grading = uiState.editingState.filterState.colorGrading,
+                    enabled = !uiState.isExporting,
+                    onGradingChanged = viewModel::setColorGrading,
+                    onGestureFinished = viewModel::commitGesture,
+                )
             }
 
             AnimatedVisibility(visible = uiState.selectedTab == VideoStudioTab.TRIM) {
@@ -628,12 +660,14 @@ fun VideoEditorScreen(
                 }
             }
 
-            // Bottom studio tab bar
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+            // Bottom scrollable studio tab bar supporting all Pro Color + Video tabs cleanly
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                VideoStudioTab.entries.forEach { tab ->
+                items(VideoStudioTab.entries) { tab ->
                     val selected = tab == uiState.selectedTab
                     Text(
                         text = tab.label.uppercase(),
@@ -642,8 +676,9 @@ fun VideoEditorScreen(
                         maxLines = 1,
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) LumaAccentSoft else LumaCharcoal)
                             .clickable { viewModel.selectTab(tab) }
-                            .padding(horizontal = 7.dp, vertical = 6.dp),
+                            .padding(horizontal = 9.dp, vertical = 6.dp),
                     )
                 }
             }
@@ -844,12 +879,20 @@ private fun ColorDot(argb: Long, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun StudioChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun StudioChip(label: String, selected: Boolean, modified: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .background(if (selected) LumaAccentSoft else LumaSurface)
-            .border(1.dp, if (selected) LumaAccent else LumaOutline, RoundedCornerShape(12.dp))
+            .border(
+                width = 1.dp,
+                color = when {
+                    selected -> LumaAccent
+                    modified -> LumaAccent.copy(alpha = 0.45f)
+                    else -> LumaOutline
+                },
+                shape = RoundedCornerShape(12.dp),
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {

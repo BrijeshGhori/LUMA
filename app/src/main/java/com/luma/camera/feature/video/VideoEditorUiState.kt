@@ -9,6 +9,9 @@ import com.luma.camera.domain.model.VideoEditingState
 enum class VideoStudioTab(val label: String) {
     FILTERS("Filters"),
     ADJUST("Adjust"),
+    CURVES("Curves"),
+    HSL("HSL"),
+    GRADE("Grade"),
     TRIM("Trim"),
     AUDIO("Audio"),
     STAMP("Stamp"),
@@ -34,9 +37,12 @@ enum class VideoAdjustment(
     BLACKS("Blacks", -1f, 1f),
     FADE("Fade", 0f, 0.4f),
     GRAIN("Grain", 0f, 0.25f),
+    GRAIN_SIZE("Grain Size", -0.5f, 1.5f),
+    GRAIN_COLOR("Color Grain", 0f, 1f),
     VIGNETTE("Vignette", 0f, 0.7f),
     BLOOM("Bloom", 0f, 0.7f),
     HALATION("Halation", 0f, 0.6f),
+    HALATION_WARMTH("Hal Warmth", -0.5f, 0.5f),
     LIGHT_LEAK("Light Leak", 0f, 0.8f),
 }
 

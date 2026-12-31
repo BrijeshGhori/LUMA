@@ -662,9 +662,9 @@ class VideoStudioExporter(
                         val eos = (decInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0
                         val decBuf = decoder.getOutputBuffer(decIdx)
                         val inRange = decBuf != null && decInfo.size > 0 && decInfo.presentationTimeUs >= trimStartUs && decInfo.presentationTimeUs <= trimEndUs
-                        if (inRange && decBuf != null) {
+                        if (inRange) {
                             val encInIdx = encoder.dequeueInputBuffer(TIMEOUT_US)
-                            if (encInIdx >= 0) {
+                            if (encInIdx >= 0 && decBuf != null) {
                                 val encInBuf = encoder.getInputBuffer(encInIdx)!!
                                 encInBuf.clear()
                                 encInBuf.order(ByteOrder.LITTLE_ENDIAN)

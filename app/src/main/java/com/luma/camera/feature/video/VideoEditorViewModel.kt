@@ -18,8 +18,11 @@ import com.luma.camera.domain.model.DateStampPreset
 import com.luma.camera.domain.model.EditProject
 import com.luma.camera.domain.model.EditingState
 import com.luma.camera.domain.model.FilterPreset
+import com.luma.camera.domain.model.HslMixer
 import com.luma.camera.domain.model.MediaItem
 import com.luma.camera.domain.model.MediaType
+import com.luma.camera.domain.model.RgbCurves
+import com.luma.camera.domain.model.ThreeWayColorGrading
 import com.luma.camera.domain.model.TimerStampConfig
 import com.luma.camera.domain.model.UserLook
 import com.luma.camera.domain.model.VideoEditingState
@@ -299,12 +302,33 @@ class VideoEditorViewModel(
             VideoAdjustment.BLACKS -> fs.copy(blacks = clamped)
             VideoAdjustment.FADE -> fs.copy(fade = clamped)
             VideoAdjustment.GRAIN -> fs.copy(grain = clamped)
+            VideoAdjustment.GRAIN_SIZE -> fs.copy(grainSize = clamped)
+            VideoAdjustment.GRAIN_COLOR -> fs.copy(grainColor = clamped)
             VideoAdjustment.VIGNETTE -> fs.copy(vignette = clamped)
             VideoAdjustment.BLOOM -> fs.copy(bloom = clamped)
             VideoAdjustment.HALATION -> fs.copy(halation = clamped)
+            VideoAdjustment.HALATION_WARMTH -> fs.copy(halationWarmth = clamped)
             VideoAdjustment.LIGHT_LEAK -> fs.copy(lightLeak = clamped)
         }
         applyState(s.copy(filterState = nextFs))
+    }
+
+    fun setCurves(curves: RgbCurves) {
+        captureUndoStart()
+        val s = _uiState.value.editingState
+        applyState(s.copy(filterState = s.filterState.copy(curves = curves)))
+    }
+
+    fun setHslMixer(mixer: HslMixer) {
+        captureUndoStart()
+        val s = _uiState.value.editingState
+        applyState(s.copy(filterState = s.filterState.copy(hslMixer = mixer)))
+    }
+
+    fun setColorGrading(grading: ThreeWayColorGrading) {
+        captureUndoStart()
+        val s = _uiState.value.editingState
+        applyState(s.copy(filterState = s.filterState.copy(colorGrading = grading)))
     }
 
     fun getAdjustmentValue(adj: VideoAdjustment, s: VideoEditingState): Float {
@@ -323,9 +347,12 @@ class VideoEditorViewModel(
             VideoAdjustment.BLACKS -> fs.blacks
             VideoAdjustment.FADE -> fs.fade
             VideoAdjustment.GRAIN -> fs.grain
+            VideoAdjustment.GRAIN_SIZE -> fs.grainSize
+            VideoAdjustment.GRAIN_COLOR -> fs.grainColor
             VideoAdjustment.VIGNETTE -> fs.vignette
             VideoAdjustment.BLOOM -> fs.bloom
             VideoAdjustment.HALATION -> fs.halation
+            VideoAdjustment.HALATION_WARMTH -> fs.halationWarmth
             VideoAdjustment.LIGHT_LEAK -> fs.lightLeak
         }
     }

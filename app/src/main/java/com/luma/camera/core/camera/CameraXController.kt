@@ -426,12 +426,6 @@ class CameraXController(
             }
         }
 
-        if (boundCamera == null) {
-            _isBound.value = false
-            _errors.tryEmit(CameraError.CameraUnavailable)
-            return
-        }
-
         val combinedBinding = false
         val actualVideoSize = if (mode == CaptureMode.VIDEO) {
             videoCapture.resolutionInfo?.resolution

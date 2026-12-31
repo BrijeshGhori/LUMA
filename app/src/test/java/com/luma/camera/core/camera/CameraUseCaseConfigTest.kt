@@ -1,7 +1,5 @@
 package com.luma.camera.core.camera
 
-import android.util.Range
-import androidx.camera.video.Quality
 import com.luma.camera.domain.model.VideoFpsOption
 import com.luma.camera.domain.model.VideoQualityOption
 import org.junit.Assert.assertEquals
@@ -20,11 +18,15 @@ class CameraUseCaseConfigTest {
     fun `buildSelectableVideoQualities exposes only 4K and 1080p`() {
         assertEquals(
             listOf(VideoQualityOption.UHD_4K, VideoQualityOption.FHD_1080P),
-            buildSelectableVideoQualities(listOf(Quality.UHD, Quality.FHD, Quality.HD, Quality.SD)),
+            buildSelectableVideoQualitiesFromOptions(setOf(VideoQualityOption.UHD_4K, VideoQualityOption.FHD_1080P)),
         )
         assertEquals(
             listOf(VideoQualityOption.FHD_1080P),
-            buildSelectableVideoQualities(listOf(Quality.FHD, Quality.HD)),
+            buildSelectableVideoQualitiesFromOptions(setOf(VideoQualityOption.FHD_1080P)),
+        )
+        assertEquals(
+            listOf(VideoQualityOption.FHD_1080P),
+            buildSelectableVideoQualitiesFromOptions(emptySet()),
         )
     }
 
@@ -32,11 +34,15 @@ class CameraUseCaseConfigTest {
     fun `resolveActiveQualityLabel falls back cleanly when 4K unavailable`() {
         assertEquals(
             "1080p",
-            resolveActiveQualityLabel(VideoQualityOption.UHD_4K, listOf(Quality.FHD, Quality.HD)),
+            resolveActiveQualityLabelFromOptions(VideoQualityOption.UHD_4K, setOf(VideoQualityOption.FHD_1080P), hasHdFallback = true),
         )
         assertEquals(
             "4K",
-            resolveActiveQualityLabel(VideoQualityOption.UHD_4K, listOf(Quality.UHD, Quality.FHD)),
+            resolveActiveQualityLabelFromOptions(VideoQualityOption.UHD_4K, setOf(VideoQualityOption.UHD_4K, VideoQualityOption.FHD_1080P)),
+        )
+        assertEquals(
+            "720p",
+            resolveActiveQualityLabelFromOptions(VideoQualityOption.UHD_4K, emptySet(), hasHdFallback = true),
         )
     }
 
@@ -44,11 +50,11 @@ class CameraUseCaseConfigTest {
     fun `resolveSupportedFpsOptions detects 60fps only when hardware reports it`() {
         assertEquals(
             listOf(VideoFpsOption.FPS_30),
-            resolveSupportedFpsOptions(arrayOf(Range(15, 30), Range(30, 30))),
+            resolveSupportedFpsOptionsFromBounds(listOf(30, 30)),
         )
         assertEquals(
             listOf(VideoFpsOption.FPS_30, VideoFpsOption.FPS_60),
-            resolveSupportedFpsOptions(arrayOf(Range(30, 30), Range(60, 60))),
+            resolveSupportedFpsOptionsFromBounds(listOf(30, 60)),
         )
     }
 }
